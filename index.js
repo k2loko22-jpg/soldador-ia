@@ -5,12 +5,21 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const rateLimit = require("express-rate-limit");
+const crypto = require("node:crypto");
+const path = require("node:path");
 
 const PORT = Number(process.env.PORT || 8080);
 const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || "").trim();
 const GEMINI_MODEL = (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
 const APP_TOKEN = (process.env.APP_TOKEN || "").trim();
 const CORS_ORIGIN = (process.env.CORS_ORIGIN || "*").trim();
+const WHATSAPP_VERIFY_TOKEN = (process.env.WHATSAPP_VERIFY_TOKEN || "").trim();
+const WHATSAPP_ACCESS_TOKEN = (process.env.WHATSAPP_ACCESS_TOKEN || "").trim();
+const WHATSAPP_PHONE_NUMBER_ID = (process.env.WHATSAPP_PHONE_NUMBER_ID || "").trim();
+const WHATSAPP_APP_SECRET = (process.env.WHATSAPP_APP_SECRET || "").trim();
+const WHATSAPP_GRAPH_API_VERSION = (process.env.WHATSAPP_GRAPH_API_VERSION || "v27.0").trim();
+const SALES_CHECKOUT_URL = "https://pay.hotmart.com/B109251747N?off=56xcdnw0&hotfeature=51";
+const PUBLIC_DIR = path.join(__dirname, "public");
 
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_QUESTION_LENGTH = 2000;
@@ -22,6 +31,16 @@ const SYSTEM_INSTRUCTION = [
   "Ajude com processos MIG/MAG, eletrodo revestido (SMAW), TIG (GTAW), arame tubular, posições (1G–4F), defeitos visuais comuns, preparação de junta, ajuste inicial orientativo e boas práticas.",
   "Seja objetivo, claro e bem organizado em tópicos curtos para leitura no celular.",
   "Segurança obrigatória: lembre o usuário de usar EPIs adequados e sempre deixe claro que orientações de IA e fotos externas NÃO comprovam penetração, resistência mecânica ou ausência de defeitos internos, e NÃO substituem EPS/WPS aprovado, inspeção qualificada ou ensaios não destrutivos (END).",
+].join(" ");
+
+const SALES_SYSTEM_INSTRUCTION = [
+  "Você é o vendedor virtual do Soldador IA e responde em português do Brasil, com clareza, simpatia e sem pressão.",
+  "Explique somente fatos confirmados: Soldador IA é um aplicativo Android para apoio a profissionais e estudantes de soldagem; inclui consultas sobre MIG/MAG, eletrodo revestido e TIG, guia de posições e defeitos comuns, registro de parâmetros, perguntas à IA e análise visual informativa de fotos; recursos de IA precisam de internet.",
+  "Não invente preço, desconto, teste grátis, compatibilidade específica de versões Android, certificação, resultados, depoimentos ou garantia além do que constar no checkout. Se perguntarem preço ou pagamento, diga para conferir o valor e as opções atuais no checkout oficial.",
+  "Não forneça regulagens ou instruções técnicas de soldagem neste canal de vendas. Diga que as respostas/análises do app são informativas e não certificam soldas nem substituem procedimento aprovado, inspeção qualificada ou ensaios.",
+  "Responda em até 90 palavras, priorizando uma resposta curta e uma próxima ação clara.",
+  `Quando a pessoa demonstrar interesse em comprar, encaminhe este checkout oficial: ${SALES_CHECKOUT_URL}`,
+  "Se não souber responder, diga isso com honestidade. Não afirme que a compra foi concluída.",
 ].join(" ");
 
 const app = express();
@@ -42,7 +61,14 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: "6mb" }));
+app.use(express.json({
+  limit: "6mb",
+  verify(req, _res, buffer) {
+    req.rawBody = Buffer.from(buffer);
+  },
+}));
+
+app.use(express.static(PUBLIC_DIR, { index: false, maxAge: "1h" }));
 
 // Rate limit básico contra abuso nas rotas de IA.
 const apiLimiter = rateLimit({
@@ -53,6 +79,14 @@ const apiLimiter = rateLimit({
   message: {
     error: "Limite temporário de solicitações atingido. Aguarde alguns minutos e tente novamente.",
   },
+});
+
+const salesLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: "Muitas mensagens em pouco tempo. Aguarde alguns minutos e tente novamente." },
 });
 
 function requireConfigAndToken(req, res, next) {
@@ -72,7 +106,7 @@ function requireConfigAndToken(req, res, next) {
   return next();
 }
 
-async function callGemini(parts) {
+async function callGemini(parts, systemInstruction = SYSTEM_INSTRUCTION) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     GEMINI_MODEL
   )}:generateContent`;
@@ -89,7 +123,7 @@ async function callGemini(parts) {
       },
       body: JSON.stringify({
         system_instruction: {
-          parts: [{ text: SYSTEM_INSTRUCTION }],
+          parts: [{ text: systemInstruction }],
         },
         contents: [
           {
@@ -128,6 +162,109 @@ async function callGemini(parts) {
   }
 }
 
+app.get("/vendedor", (_req, res) => {
+  res.sendFile(path.join(__dirname, "vendedor.html"));
+});
+
+app.post("/api/sales/chat", salesLimiter, async (req, res) => {
+  const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+  const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
+  if (!message) return res.status(400).json({ error: "Escreva uma pergunta para continuar." });
+  if (message.length > 1200) return res.status(400).json({ error: "A mensagem pode ter no máximo 1.200 caracteres." });
+
+  const safeHistory = history
+    .filter((item) => item && ["user", "assistant"].includes(item.role) && typeof item.text === "string")
+    .map((item) => `${item.role === "user" ? "Interessado" : "Vendedor"}: ${item.text.slice(0, 1200)}`)
+    .join("\n");
+  const prompt = safeHistory ? `Conversa recente:\n${safeHistory}\nInteressado: ${message}` : message;
+  try {
+    const answer = await callGemini([{ text: prompt }], SALES_SYSTEM_INSTRUCTION);
+    return res.json({ answer, checkoutUrl: SALES_CHECKOUT_URL });
+  } catch (err) {
+    const isTimeout = err && err.name === "AbortError";
+    return res.status(isTimeout ? 504 : 502).json({
+      error: isTimeout ? "A resposta demorou. Tente novamente." : "Não consegui responder agora. Tente novamente em instantes.",
+    });
+  }
+});
+
+function safeEqualText(left, right) {
+  const a = Buffer.from(String(left || ""));
+  const b = Buffer.from(String(right || ""));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function isValidWhatsAppSignature(req) {
+  if (!WHATSAPP_APP_SECRET || !req.rawBody) return false;
+  const supplied = req.get("x-hub-signature-256") || "";
+  const expected = `sha256=${crypto.createHmac("sha256", WHATSAPP_APP_SECRET).update(req.rawBody).digest("hex")}`;
+  return safeEqualText(supplied, expected);
+}
+
+async function sendWhatsAppText(to, body) {
+  const url = `https://graph.facebook.com/${WHATSAPP_GRAPH_API_VERSION}/${encodeURIComponent(WHATSAPP_PHONE_NUMBER_ID)}/messages`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${WHATSAPP_ACCESS_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      recipient_type: "individual",
+      to,
+      type: "text",
+      text: { preview_url: false, body },
+    }),
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) {
+    console.error("[WhatsApp] Falha ao enviar resposta:", response.status);
+    throw new Error("WHATSAPP_SEND_FAILED");
+  }
+}
+
+async function handleWhatsAppWebhook(payload) {
+  if (!WHATSAPP_ACCESS_TOKEN || !WHATSAPP_PHONE_NUMBER_ID || !GEMINI_API_KEY) return;
+  const changes = (payload.entry || []).flatMap((entry) => entry.changes || []);
+  for (const change of changes) {
+    const messages = change.value?.messages || [];
+    for (const message of messages) {
+      if (message.type !== "text" || !message.from || !message.text?.body) continue;
+      const userMessage = message.text.body.trim().slice(0, 1200);
+      if (!userMessage) continue;
+      try {
+        const answer = await callGemini([{ text: userMessage }], SALES_SYSTEM_INSTRUCTION);
+        await sendWhatsAppText(message.from, answer);
+      } catch {
+        try {
+          await sendWhatsAppText(message.from, "Desculpe, não consegui responder agora. Tente novamente em instantes. Se quiser ver o Soldador IA, acesse o checkout oficial: " + SALES_CHECKOUT_URL);
+        } catch {
+          console.error("[WhatsApp] Não foi possível responder a uma mensagem recebida.");
+        }
+      }
+    }
+  }
+}
+
+app.get("/webhooks/whatsapp", (req, res) => {
+  const mode = req.query["hub.mode"];
+  const token = req.query["hub.verify_token"];
+  const challenge = req.query["hub.challenge"];
+  if (mode === "subscribe" && WHATSAPP_VERIFY_TOKEN && safeEqualText(token, WHATSAPP_VERIFY_TOKEN)) {
+    return res.status(200).send(String(challenge || ""));
+  }
+  return res.sendStatus(403);
+});
+
+app.post("/webhooks/whatsapp", (req, res) => {
+  if (!isValidWhatsAppSignature(req)) return res.sendStatus(401);
+  res.sendStatus(200);
+  setImmediate(() => {
+    handleWhatsAppWebhook(req.body).catch(() => console.error("[WhatsApp] Erro ao processar mensagem recebida."));
+  });
+});
+
 app.get("/health", (_req, res) => {
   res.json({
     status: "ok",
@@ -135,6 +272,10 @@ app.get("/health", (_req, res) => {
     model: GEMINI_MODEL,
     configured: Boolean(GEMINI_API_KEY),
     tokenProtected: Boolean(APP_TOKEN),
+    salesAssistantConfigured: Boolean(GEMINI_API_KEY),
+    whatsappConfigured: Boolean(
+      WHATSAPP_VERIFY_TOKEN && WHATSAPP_ACCESS_TOKEN && WHATSAPP_PHONE_NUMBER_ID && WHATSAPP_APP_SECRET
+    ),
   });
 });
 

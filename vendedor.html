@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111111">
+  <title>Conheça o Soldador IA</title>
+  <style>
+    :root { color-scheme: dark; --bg:#111111; --panel:#1b1b1b; --line:#333333; --orange:#fa9300; --yellow:#ffed55; --muted:#b6b6b6; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:radial-gradient(ellipse at 12% 10%,#30200b 0,transparent 46%),var(--bg); color:#f7f7f7; font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    header { border-bottom:1px solid #292929; background:#101010; }
+    .bar,.wrap { width:min(100% - 36px,1080px); margin:auto; }
+    .bar { height:72px; display:flex; align-items:center; justify-content:space-between; gap:18px; }
+    .brand { font-weight:800; font-size:22px; letter-spacing:-.04em; }.brand span { color:var(--orange); }
+    a { color:inherit; }
+    .button { display:inline-flex; align-items:center; justify-content:center; padding:12px 18px; border:0; border-radius:12px; background:linear-gradient(100deg,var(--orange),var(--yellow)); color:#141414; text-decoration:none; font-weight:800; }
+    main { padding:62px 0 48px; }
+    .hero { display:grid; grid-template-columns:1.05fr .95fr; gap:36px; align-items:center; }
+    .eyebrow { display:inline-block; color:var(--yellow); border:1px solid #66521c; background:#29220d; border-radius:999px; padding:5px 12px; font-size:13px; font-weight:750; }
+    h1 { font-size:clamp(36px,6vw,64px); line-height:1.02; letter-spacing:-.045em; margin:18px 0; }
+    h1 span { color:var(--orange); }
+    p { color:#c1c1c1; }
+    .hero p { max-width:620px; font-size:18px; }
+    .art { width:100%; border-radius:22px; border:1px solid #383838; box-shadow:0 16px 55px #fa930022; }
+    .features { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:44px 0; }
+    .feature,.chat-card { background:linear-gradient(145deg,#1b1b1b,#151515); border:1px solid var(--line); border-radius:18px; padding:19px; }
+    .feature h2 { font-size:18px; margin:0 0 6px; }.feature p { margin:0; font-size:14px; }
+    .chat-card { padding:0; overflow:hidden; }
+    .chat-head { padding:17px 20px; background:#191919; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:16px; }
+    .chat-head strong { font-size:18px; }.status { color:#9fcb9f; font-size:13px; }
+    .messages { min-height:250px; max-height:420px; overflow:auto; padding:18px; display:flex; flex-direction:column; gap:10px; }
+    .msg { max-width:min(86%,680px); border:1px solid #383838; border-radius:14px; padding:10px 13px; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .msg.bot { align-self:flex-start; background:#242424; }.msg.user { align-self:flex-end; background:#432907; border-color:#80500e; }
+    .chat-form { display:flex; gap:9px; padding:14px; border-top:1px solid var(--line); }
+    .chat-form input { min-width:0; flex:1; border:1px solid #444; background:#111; color:white; border-radius:10px; padding:12px; font:inherit; }
+    .chat-form button { border:0; border-radius:10px; background:var(--orange); color:#111; font-weight:800; padding:0 17px; }
+    .chat-foot { padding:0 18px 16px; color:#929292; font-size:12px; }
+    .notice { border:1px solid #393939; border-radius:14px; padding:15px; color:#c1c1c1; font-size:13px; margin-top:18px; }
+    @media(max-width:760px) { main{padding-top:38px}.hero{grid-template-columns:1fr;gap:22px}.features{grid-template-columns:1fr}.bar{height:64px} }
+  </style>
+</head>
+<body>
+  <header><div class="bar"><div class="brand">Soldador <span>IA</span></div><a class="button" href="https://pay.hotmart.com/B109251747N?off=56xcdnw0&hotfeature=51" target="_blank" rel="noopener">Ver acesso e valor</a></div></header>
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <span class="eyebrow">APLICATIVO PARA ANDROID</span>
+        <h1>Conheça o <span>Soldador IA</span></h1>
+        <p>Um aplicativo de apoio para profissionais e estudantes de soldagem, com consultas, guia e registro de informações no dia a dia.</p>
+        <a class="button" href="https://pay.hotmart.com/B109251747N?off=56xcdnw0&hotfeature=51" target="_blank" rel="noopener">Ir para o checkout da Hotmart</a>
+      </div>
+      <img class="art" src="https://hotmart.s3.amazonaws.com/product_pictures/83423dce-0077-45a5-90c6-a5d41680a37d/featuregraphic1024x500.png" alt="Arte oficial do aplicativo Soldador IA">
+    </section>
+    <section class="features" aria-label="Recursos do aplicativo">
+      <article class="feature"><h2>Consultas de soldagem</h2><p>MIG/MAG, eletrodo revestido e TIG.</p></article>
+      <article class="feature"><h2>Guia e registros</h2><p>Consulte posições e defeitos comuns e registre parâmetros.</p></article>
+      <article class="feature"><h2>Recursos de IA</h2><p>Perguntas e análise visual informativa de fotos. Requer internet.</p></article>
+    </section>
+    <section class="chat-card" aria-label="Converse com o vendedor virtual">
+      <div class="chat-head"><strong>Tem dúvidas sobre o aplicativo?</strong><span class="status">Vendedor virtual com IA</span></div>
+      <div class="messages" id="messages" aria-live="polite"><div class="msg bot">Olá! Posso explicar os recursos do Soldador IA e ajudar você a encontrar o checkout oficial. O que gostaria de saber?</div></div>
+      <form class="chat-form" id="chat-form"><input id="question" maxlength="1200" autocomplete="off" placeholder="Digite sua pergunta..." aria-label="Sua pergunta"><button id="send" type="submit">Enviar</button></form>
+      <div class="chat-foot">Não envie dados pessoais ou informações confidenciais. O chat não confirma pagamentos nem pedidos.</div>
+    </section>
+    <aside class="notice"><b>Diretrizes de uso:</b> as respostas e análises do aplicativo são informativas. Não certificam soldas nem substituem procedimentos aprovados, inspeção qualificada ou ensaios. O valor e as condições atuais são exibidos no checkout da Hotmart.</aside>
+  </main>
+  <script>
+    const form = document.querySelector('#chat-form');
+    const input = document.querySelector('#question');
+    const messages = document.querySelector('#messages');
+    const send = document.querySelector('#send');
+    const history = [];
+    function addMessage(role, text) {
+      const item = document.createElement('div');
+      item.className = `msg ${role === 'user' ? 'user' : 'bot'}`;
+      item.textContent = text;
+      messages.append(item);
+      messages.scrollTop = messages.scrollHeight;
+    }
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const message = input.value.trim();
+      if (!message || send.disabled) return;
+      addMessage('user', message);
+      history.push({ role: 'user', text: message });
+      input.value = '';
+      send.disabled = true;
+      send.textContent = '...';
+      try {
+        const response = await fetch('/api/sales/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message, history: history.slice(0, -1).slice(-8) }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Falha ao obter resposta.');
+        addMessage('assistant', data.answer);
+        history.push({ role: 'assistant', text: data.answer });
+      } catch (error) {
+        addMessage('assistant', error.message || 'Não consegui responder agora. Tente novamente.');
+      } finally {
+        send.disabled = false;
+        send.textContent = 'Enviar';
+        input.focus();
+      }
+    });
+  </script>
+</body>
+</html>
